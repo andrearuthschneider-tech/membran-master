@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Membran-Master 2.0 | Transmembranprozesse</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --success: #27ae60;
+            --error: #e74c3c;
+            --bg: #f4f7f6;
+            --text: #333;
+            --accent: #f39c12;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        #game-container {
+            background: white;
+            width: 95%;
+            max-width: 850px;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .hidden { display: none; }
+
+        h1 { color: var(--primary); margin-top: 0; }
+        h2 { color: var(--secondary); }
+
+        button {
+            background-color: var(--secondary);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background 0.3s;
+            margin: 8px;
+        }
+
+        button:hover { background-color: #2980b9; }
+        button:disabled { background-color: #bdc3c7; cursor: not-allowed; }
+
+        /* Level 1 Styles */
+        #l1-items { min-height: 120px; border: 1px inset #eee; padding: 10px; border-radius: 8px; margin-bottom: 20px; }
+        
+        .draggable {
+            background: #ecf0f1;
+            padding: 10px 15px;
+            margin: 5px;
+            cursor: pointer;
+            border: 2px solid #bdc3c7;
+            border-radius: 20px;
+            display: inline-block;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        .draggable:hover { background: #dde4e6; }
+        .selected { border-color: var(--accent); background: #fef9e7; transform: scale(1.05); }
+
+        .drop-zone-container { display: flex; flex-wrap: wrap; justify-content: space-around; gap: 15px; }
+
+        .drop-zone {
+            border: 3px dashed var(--secondary);
+            padding: 20px;
+            width: 40%;
+            min-height: 120px;
+            border-radius: 12px;
+            transition: background 0.3s;
+        }
+
+        /* Level 3 Simulation */
+        #sim-box {
+            border: 4px solid var(--primary);
+            background: #fff;
+            margin: 20px auto;
+            position: relative;
+            height: 250px;
+            width: 100%;
+            max-width: 600px;
+            overflow: hidden;
+        }
+
+        .membrane {
+            position: absolute;
+            top: 50%;
+            width: 100%;
+            height: 20px;
+            background: #bdc3c7;
+            transform: translateY(-50%);
+            z-index: 2;
+        }
+
+        .particle {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: var(--accent);
+            border-radius: 50%;
+        }
+
+        /* Feedback & Progress */
+        #feedback { margin-top: 20px; padding: 15px; border-radius: 8px; min-height: 50px; }
+        .correct { background-color: #d4edda; color: #155724; border-left: 5px solid var(--success); }
+        .wrong { background-color: #f8d7da; color: #721c24; border-left: 5px solid var(--error); }
+        .hint { background-color: #fff3cd; color: #856404; border-left: 5px solid var(--accent); }
+
+        .progress-bar { height: 10px; background: #eee; border-radius: 5px; margin-bottom: 25px; }
+        .progress-fill { height: 100%; background: var(--success); width: 0%; transition: width 0.5s ease-in-out; }
+        
+        .privacy-note { font-size: 0.85rem; color: #7f8c8d; margin-top: 30px; font-style: italic; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div class="progress-bar"><div id="progress" class="progress-fill"></div></div>
+
+    <div id="screen-start">
+        <h1>Membran-Master 2.0</h1>
+        <p>Vertiefe dein Wissen über Transportprozesse der Zellmembran (Einführungsphase).</p>
+        <p><strong>Didaktisches Ziel:</strong> Unterscheidung von passiven Poren, Carriern und energieaufwendigen Pumpen.</p>
+        <button onclick="nextLevel(1)">Training starten</button>
+        <p class="privacy-note">Datenschutzhinweis: Dieses Lernspiel speichert keine Daten, verwendet keine Cookies und funktioniert vollständig offline.</p>
+    </div>
+
+    <div id="screen-L1" class="hidden">
+        <h2>Level 1: Systematik der Transportarten</h2>
+        <p id="l1-count"></p>
+        <div id="l1-items"></div>
+        <div class="drop-zone-container">
+            <div class="drop-zone" onclick="checkL1('passiv')">
+                <h3>Passiver Transport</h3>
+                <small>Entlang des Gradienten<br>(Kein ATP)</small>
+            </div>
+            <div class="drop-zone" onclick="checkL1('aktiv')">
+                <h3>Aktiver Transport</h3>
+                <small>Gegen den Gradienten<br>(Verbraucht ATP)</small>
+            </div>
+        </div>
+        <div id="feedback-l1" class="hidden"></div>
+    </div>
+
+    <div id="screen-L2" class="hidden">
+        <h2>Level 2: Mechanistische Details</h2>
+        <div id="quiz-container">
+            <p id="question-text" style="font-weight: bold; font-size: 1.1rem;"></p>
+            <div id="answer-buttons"></div>
+        </div>
+        <div id="feedback-l2" class="hidden"></div>
+    </div>
+
+    <div id="screen-L3" class="hidden">
+        <h2>Level 3: Transport-Szenarien</h2>
+        <p id="sim-task" style="font-style: italic;"></p>
+        <div id="sim-box">
+            <div style="position: absolute; top: 5px; left: 10px; font-size: 0.7rem;">AUßEN (Interstitium)</div>
+            <div class="membrane"></div>
+            <div style="position: absolute; bottom: 5px; left: 10px; font-size: 0.7rem;">INNEN (Cytoplasma)</div>
+            <div id="particle-container"></div>
+        </div>
+        <div id="sim-controls">
+            <button onclick="checkL3('Einfache Diffusion')">Einfache Diffusion</button>
+            <button onclick="checkL3('Kanalprotein (passiv)')">Kanalprotein (passiv)</button>
+            <button onclick="checkL3('Carrierprotein (passiv)')">Carrierprotein (passiv)</button>
+            <button onclick="checkL3('Primär aktiver Transport')">Na⁺/K⁺-Pumpe</button>
+        </div>
+        <div id="feedback-l3" class="hidden"></div>
+    </div>
+
+    <div id="screen-end" class="hidden">
+        <h2>Training erfolgreich beendet!</h2>
+        <p>Du hast die biologischen Transportmechanismen erfolgreich angewendet.</p>
+        <div id="final-stats" style="font-size: 1.2rem; margin: 20px 0;"></div>
+        <button onclick="location.reload()">Neustart</button>
+    </div>
+</div>
+
+<script>
+    /**
+     * SPIEL-STATUS
+     */
+    let score = 0;
+    let errorsInRow = 0;
+    let selectedItem = null;
+
+    // --- LEVEL 1 DATEN ---
+    const l1Data = [
+        { t: "O₂-Diffusion", c: "passiv", i: "Kleine unpolare Moleküle diffundieren direkt durch die Lipidschicht." },
+        { t: "Kanalprotein (passiv)", c: "passiv", i: "Eine wassergefüllte Pore erlaubt spezifischen Ionen den Durchtritt." },
+        { t: "Carrierprotein (passiv)", c: "passiv", i: "Der Stoff bindet spezifisch; der Carrier ändert seine Konformation (Form)." },
+        { t: "Na⁺/K⁺-Pumpe", c: "aktiv", i: "Primär aktiver Transport: Pumpt Ionen unter direktem ATP-Verbrauch gegen Gradienten." },
+        { t: "Glucose-Carrier (passiv)", c: "passiv", i: "Erleichterte Diffusion: Nutzt nur den Gradienten ohne Energieverbrauch." }
+    ];
+    let l1Remaining = [...l1Data];
+
+    // --- LEVEL 2 DATEN ---
+    const l2Data = [
+        {
+            q: "Wie unterscheidet sich ein Kanal mechanisch von einem Carrier?",
+            a: [
+                { t: "Kanäle sind unspezifisch, Carrier sind spezifisch.", c: false },
+                { t: "Kanäle bilden eine offene Pore; Carrier binden das Substrat und klappen um.", c: true },
+                { t: "Carrier benötigen immer Energie, Kanäle nie.", c: false }
+            ],
+            i: "Richtig! Kanäle ermöglichen hohe Transportraten durch Poren, Carrier sind langsamer wegen der Formänderung.",
+            h: "Hinweis: Einer der beiden Mechanismen ähnelt einer 'Schleuse', der andere einer 'offenen Tür'."
+        },
+        {
+            q: "Warum ist die Na⁺/K⁺-Pumpe ein 'primär' aktiver Transport?",
+            a: [
+                { t: "Weil sie das wichtigste Protein der Zelle ist.", c: false },
+                { t: "Weil sie ATP direkt spaltet, um Energie für den Transport zu gewinnen.", c: true },
+                { t: "Weil sie Stoffe entlang des Gradienten transportiert.", c: false }
+            ],
+            i: "Korrekt! Die Energie stammt direkt aus der Hydrolyse von ATP.",
+            h: "Hinweis: Achte auf die direkte Quelle der Energie (ATP)."
+        }
+    ];
+    let currentQ = 0;
+
+    // --- LEVEL 3 DATEN ---
+    const l3Data = [
+        { 
+            t: "CO₂-Moleküle müssen die Zelle verlassen (außen niedrige Konzentration).", 
+            c: "Einfache Diffusion", 
+            i: "Kleine Gase benötigen keine Proteine.", 
+            h: "Hinweis: Ist CO₂ ein geladenes oder polares Teilchen?",
+            grad: { out: 5, in: 25 } 
+        },
+        { 
+            t: "Glucose soll schnell entlang ihres Gradienten aufgenommen werden.", 
+            c: "Carrierprotein (passiv)", 
+            i: "Größere polare Moleküle wie Glucose nutzen spezifische Carrier.", 
+            h: "Hinweis: Glucose ist zu groß für einfache Diffusion, benötigt aber kein ATP für diesen Weg.",
+            grad: { out: 25, in: 5 }
+        },
+        { 
+            t: "Ionen werden gegen ein starkes Konzentrationsgefälle aus der Zelle befördert.", 
+            c: "Primär aktiver Transport", 
+            i: "Gegen den Gradienten ist immer ATP-Verbrauch nötig (Na⁺/K⁺-Pumpe).", 
+            h: "Hinweis: Kann ein Stoff 'bergauf' ohne Energie wandern?",
+            grad: { out: 30, in: 5 }
+        }
+    ];
+    let currentSim = 0;
+
+    /**
+     * CORE FUNKTIONEN
+     */
+    function nextLevel(lvl) {
+        document.querySelectorAll('#game-container > div:not(.progress-bar)').forEach(d => d.classList.add('hidden'));
+        errorsInRow = 0;
+        
+        if(lvl === 1) {
+            document.getElementById('screen-L1').classList.remove('hidden');
+            renderL1();
+            updateProgress(20);
+        } else if(lvl === 2) {
+            document.getElementById('screen-L2').classList.remove('hidden');
+            renderL2();
+            updateProgress(50);
+        } else if(lvl === 3) {
+            document.getElementById('screen-L3').classList.remove('hidden');
+            renderL3();
+            updateProgress(80);
+        } else {
+            document.getElementById('screen-end').classList.remove('hidden');
+            document.getElementById('final-stats').innerText = `Training abgeschlossen! Deine Genauigkeit war hoch.`;
+            updateProgress(100);
+        }
+    }
+
+    function updateProgress(p) { document.getElementById('progress').style.width = p + "%"; }
+
+    function showFeedback(id, type, text) {
+        const f = document.getElementById(id);
+        f.className = type;
+        f.innerHTML = text;
+        f.classList.remove('hidden');
+    }
+
+    /**
+     * LEVEL 1 LOGIK
+     */
+    function renderL1() {
+        const container = document.getElementById('l1-items');
+        container.innerHTML = '';
+        document.getElementById('l1-count').innerText = `Noch zu ordnen: ${l1Remaining.length}`;
+        
+        l1Remaining.forEach((item, idx) => {
+            const div = document.createElement('div');
+            div.className = 'draggable';
+            div.innerText = item.t;
+            div.onclick = () => {
+                selectedItem = item;
+                document.querySelectorAll('.draggable').forEach(d => d.classList.remove('selected'));
+                div.classList.add('selected');
+            };
+            container.appendChild(div);
+        });
+    }
+
+    function checkL1(cat) {
+        if(!selectedItem) return;
+        if(selectedItem.c === cat) {
+            score += 10;
+            errorsInRow = 0;
+            showFeedback('feedback-l1', 'correct', `Richtig! ${selectedItem.i}`);
+            l1Remaining = l1Remaining.filter(i => i !== selectedItem);
+            selectedItem = null;
+            renderL1();
+            if(l1Remaining.length === 0) {
+                document.getElementById('feedback-l1').innerHTML += `<br><button onclick="nextLevel(2)">Weiter zu Level 2</button>`;
+            }
+        } else {
+            errorsInRow++;
+            let msg = "Das stimmt nicht ganz.";
+            if(errorsInRow >= 2) msg += " Überlege: Wandert der Stoff mit oder gegen das Gefälle? Wird ATP verbraucht?";
+            showFeedback('feedback-l1', 'wrong', msg);
+        }
+    }
+
+    /**
+     * LEVEL 2 LOGIK
+     */
+    function renderL2() {
+        const q = l2Data[currentQ];
+        document.getElementById('question-text').innerText = q.q;
+        const btnContainer = document.getElementById('answer-buttons');
+        btnContainer.innerHTML = '';
+        document.getElementById('feedback-l2').classList.add('hidden');
+
+        q.a.forEach(ans => {
+            const btn = document.createElement('button');
+            btn.innerText = ans.t;
+            btn.onclick = () => {
+                if(ans.c) {
+                    score += 15;
+                    errorsInRow = 0;
+                    showFeedback('feedback-l2', 'correct', q.i);
+                    btnContainer.innerHTML = (currentQ < l2Data.length - 1) 
+                        ? `<button onclick="currentQ++; renderL2()">Nächste Frage</button>`
+                        : `<button onclick="nextLevel(3)">Weiter zum Finale</button>`;
+                } else {
+                    errorsInRow++;
+                    showFeedback('feedback-l2', 'wrong', errorsInRow >= 2 ? q.h : "Leider falsch. Versuch es noch einmal.");
+                }
+            };
+            btnContainer.appendChild(btn);
+        });
+    }
+
+    /**
+     * LEVEL 3 LOGIK
+     */
+    function renderL3() {
+        const sim = l3Data[currentSim];
+        document.getElementById('sim-task').innerText = sim.t;
+        document.getElementById('feedback-l3').classList.add('hidden');
+        
+        // Gradienten-Visualisierung
+        const container = document.getElementById('particle-container');
+        container.innerHTML = '';
+        
+        // Außen-Partikel (oben)
+        for(let i=0; i<sim.grad.out; i++) {
+            createParticle(container, Math.random()*90 + 5, Math.random()*30 + 5);
+        }
+        // Innen-Partikel (unten)
+        for(let i=0; i<sim.grad.in; i++) {
+            createParticle(container, Math.random()*90 + 5, Math.random()*30 + 60);
+        }
+    }
+
+    function createParticle(parent, x, y) {
+        const p = document.createElement('div');
+        p.className = 'particle';
+        p.style.left = x + '%';
+        p.style.top = y + '%';
+        parent.appendChild(p);
+    }
+
+    function checkL3(choice) {
+        const sim = l3Data[currentSim];
+        if(choice === sim.c) {
+            score += 20;
+            errorsInRow = 0;
+            showFeedback('feedback-l3', 'correct', `Sehr gut! ${sim.i}`);
+            currentSim++;
+            setTimeout(() => {
+                if(currentSim < l3Data.length) renderL3();
+                else nextLevel(4);
+            }, 2500);
+        } else {
+            errorsInRow++;
+            showFeedback('feedback-l3', 'wrong', errorsInRow >= 2 ? sim.h : "Dieser Mechanismus passt hier nicht.");
+        }
+    }
+
+</script>
+</body>
+</html>
